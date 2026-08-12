@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Resultados e inferência | Laboratório Adaline</title>
+  <link rel="stylesheet" href="resultados.css">
+</head>
+<body>
+  <!-- Cabeçalho e seletor do arquivo produzido pelo treinamento. -->
+  <header class="topbar">
+    <div>
+      <span class="product-name">Laboratório Adaline</span>
+      <h1>Resultados e inferência</h1>
+    </div>
+    <div class="topbar-actions">
+      <input id="resultInput" type="file" accept="application/json,.json" hidden>
+      <button id="loadResultButton" class="button button-primary" type="button">Carregar resultados.json</button>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <!-- Estado inicial antes de carregar resultados.json. -->
+    <section id="loadState" class="panel load-state">
+      <strong>Nenhum resultado carregado</strong>
+      <span>Selecione o arquivo resultados.json.</span>
+      <button id="loadResultInlineButton" class="button button-secondary" type="button">Selecionar arquivo</button>
+    </section>
+
+    <div id="resultsContent" hidden>
+      <!-- Métricas finais e informações da parada. -->
+      <section class="panel overview-panel" aria-labelledby="overviewHeading">
+        <div class="section-heading section-heading-with-meta">
+          <div>
+            <span>01</span>
+            <h2 id="overviewHeading">Resumo</h2>
+          </div>
+          <strong id="datasetTitle" class="dataset-title"></strong>
+        </div>
+
+        <div class="metrics-grid">
+          <article class="metric-card metric-purple">
+            <span>MSE · treinamento</span>
+            <strong id="trainMse">—</strong>
+          </article>
+          <article class="metric-card metric-coral">
+            <span>MSE · teste</span>
+            <strong id="testMse">—</strong>
+          </article>
+          <article class="metric-card metric-teal">
+            <span>Acurácia · treinamento</span>
+            <strong id="trainAccuracy">—</strong>
+          </article>
+          <article class="metric-card metric-gold">
+            <span>Acurácia · teste</span>
+            <strong id="testAccuracy">—</strong>
+          </article>
+        </div>
+
+        <div class="training-summary">
+          <div><span>Época final</span><strong id="finalEpoch">—</strong></div>
+          <div><span>Última melhoria</span><strong id="lastImprovement">—</strong></div>
+          <div><span>Parada</span><strong id="stopReason">—</strong></div>
+          <div><span>θ final</span><strong id="finalThreshold">—</strong></div>
+        </div>
+      </section>
+
+      <!-- Player das épocas e curva do MSE. -->
+      <section class="visuals-grid">
+        <article class="panel visual-panel" aria-labelledby="heatmapHeading">
+          <div class="section-heading section-heading-with-meta">
+            <div>
+              <span>02</span>
+              <h2 id="heatmapHeading">Evolução dos pesos</h2>
+            </div>
+            <strong id="epochIndicator" class="epoch-indicator">Época —</strong>
+          </div>
+
+          <div class="heatmap-wrap">
+            <canvas id="weightHeatmap" class="weight-heatmap" role="img" aria-label="Mapa dos pesos da época selecionada"></canvas>
+            <div class="heatmap-legend">
+              <span id="negativeLegend">−1</span>
+              <i></i>
+              <span id="positiveLegend">+1</span>
+            </div>
+          </div>
+
+          <div class="player">
+            <div class="player-buttons">
+              <button id="firstEpochButton" class="icon-button" type="button" aria-label="Primeira época">|◀</button>
+              <button id="playButton" class="play-button" type="button">Reproduzir</button>
+              <button id="lastEpochButton" class="icon-button" type="button" aria-label="Última época">▶|</button>
+              <label class="speed-field">
+                <span>Velocidade</span>
+                <select id="speedSelect">
+                  <option value="0.5">0,5×</option>
+                  <option value="1" selected>1×</option>
+                  <option value="2">2×</option>
+                </select>
+              </label>
+            </div>
+            <input id="epochRange" type="range" min="0" max="0" value="0" aria-label="Selecionar época">
+          </div>
+
+          <div class="epoch-stats">
+            <div><span>MSE</span><strong id="epochMse">—</strong></div>
+            <div><span>Δ MSE</span><strong id="epochMseChange">—</strong></div>
+            <div><span>Maior Δ peso</span><strong id="epochWeightChange">—</strong></div>
+            <div><span>Paciência</span><strong id="epochPatience">—</strong></div>
+          </div>
+        </article>
+
+        <article class="panel visual-panel" aria-labelledby="chartHeading">
+          <div class="section-heading section-heading-with-meta">
+            <div>
+              <span>03</span>
+              <h2 id="chartHeading">MSE por época</h2>
+            </div>
+            <strong class="chart-scale">Escala log</strong>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="mseChart" class="mse-chart" role="img" aria-label="Gráfico do MSE por época"></canvas>
+          </div>
+          <div class="chart-current">
+            <span id="chartEpoch">Época —</span>
+            <strong id="chartMse">MSE —</strong>
+          </div>
+        </article>
+      </section>
+
+      <!-- Matrizes calculadas separadamente para treino e teste. -->
+      <section class="panel matrices-panel" aria-labelledby="matricesHeading">
+        <div class="section-heading">
+          <span>04</span>
+          <h2 id="matricesHeading">Matrizes de confusão</h2>
+        </div>
+        <div class="matrix-grid">
+          <article>
+            <h3>Treinamento</h3>
+            <div id="trainMatrix"></div>
+          </article>
+          <article>
+            <h3>Teste</h3>
+            <div id="testMatrix"></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Cartões compactos com a imagem e o resultado de cada entrada. -->
+      <section class="panel predictions-panel" aria-labelledby="predictionsHeading">
+        <div class="section-heading section-heading-with-meta">
+          <div>
+            <span>05</span>
+            <h2 id="predictionsHeading">Resultados das entradas</h2>
+          </div>
+          <strong id="predictionTotal" class="dataset-title"></strong>
+        </div>
+        <div id="predictionGrid" class="prediction-grid"></div>
+      </section>
+
+      <!-- Nova imagem classificada pelos pesos finais carregados. -->
+      <section class="panel inference-panel" aria-labelledby="inferenceHeading">
+        <div class="section-heading">
+          <span>06</span>
+          <h2 id="inferenceHeading">Nova inferência</h2>
+        </div>
+        <div class="inference-layout">
+          <div class="drawing-area">
+            <div class="drawing-toolbar" role="toolbar" aria-label="Ferramentas de desenho">
+              <button id="inferenceDrawTool" class="tool-button active" type="button" aria-pressed="true">Desenhar</button>
+              <button id="inferenceEraseTool" class="tool-button" type="button" aria-pressed="false">Apagar</button>
+              <button id="clearInferenceButton" class="tool-button tool-button-muted" type="button">Limpar desenho</button>
+            </div>
+            <div id="inferenceGrid" class="pixel-grid" role="grid" aria-label="Entrada para inferência"></div>
+          </div>
+
+          <div class="inference-result">
+            <span>Categoria prevista</span>
+            <strong id="predictedClass">—</strong>
+            <small id="predictedLabel">—</small>
+            <div><span>Saída linear z</span><b id="predictedOutput">—</b></div>
+            <button id="classifyButton" class="button button-primary button-full" type="button">Classificar</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Mensagem breve para confirmar carregamentos e erros. -->
+  <div id="statusMessage" class="status-message" role="status" aria-live="polite" hidden></div>
+  <script src="resultados.js"></script>
+</body>
+</html>

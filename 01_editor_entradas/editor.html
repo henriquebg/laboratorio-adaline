@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Editor de entradas | Laboratório Adaline</title>
+  <link rel="stylesheet" href="editor.css">
+</head>
+<body>
+  <!-- Cabeçalho com as ações de importação e exportação do dataset. -->
+  <header class="topbar">
+    <div>
+      <span class="product-name">Laboratório Adaline</span>
+      <h1>Editor de entradas</h1>
+    </div>
+    <div class="topbar-actions">
+      <input id="importInput" type="file" accept="application/json,.json" hidden>
+      <button id="importButton" class="button button-secondary" type="button">Importar dataset</button>
+      <button id="exportButton" class="button button-primary" type="button">Exportar dataset.json</button>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <!-- Dados gerais usados pelo editor e pelo treinamento. -->
+    <section class="panel settings-panel" aria-labelledby="datasetHeading">
+      <div class="section-heading">
+        <span>01</span>
+        <h2 id="datasetHeading">Dataset</h2>
+      </div>
+
+      <label class="field">
+        <span>Nome</span>
+        <input id="datasetName" type="text" maxlength="80" autocomplete="off">
+      </label>
+
+      <div class="field-grid">
+        <label class="field">
+          <span>Categoria −1</span>
+          <input id="negativeClass" type="text" maxlength="40" autocomplete="off">
+        </label>
+        <label class="field">
+          <span>Categoria +1</span>
+          <input id="positiveClass" type="text" maxlength="40" autocomplete="off">
+        </label>
+      </div>
+
+      <label class="field">
+        <span>Resolução</span>
+        <select id="resolution">
+          <option value="8">8 × 8</option>
+          <option value="16">16 × 16</option>
+        </select>
+      </label>
+
+      <div class="count-table" aria-label="Quantidade de entradas por categoria e divisão">
+        <div class="count-row count-header">
+          <span>Categoria</span>
+          <span>Treino</span>
+          <span>Teste</span>
+        </div>
+        <div class="count-row">
+          <span id="negativeCountName">Categoria A</span>
+          <strong id="negativeTrainCount">0</strong>
+          <strong id="negativeTestCount">0</strong>
+        </div>
+        <div class="count-row">
+          <span id="positiveCountName">Categoria B</span>
+          <strong id="positiveTrainCount">0</strong>
+          <strong id="positiveTestCount">0</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- Desenho, identificação e classificação da entrada atual. -->
+    <section class="panel editor-panel" aria-labelledby="entryHeading">
+      <div class="section-heading section-heading-with-action">
+        <div>
+          <span>02</span>
+          <h2 id="entryHeading">Entrada</h2>
+        </div>
+        <button id="newEntryButton" class="button button-secondary button-small" type="button">Nova entrada</button>
+      </div>
+
+      <div class="entry-layout">
+        <div class="drawing-area">
+          <div class="drawing-toolbar" role="toolbar" aria-label="Ferramentas de desenho">
+            <button id="drawTool" class="tool-button active" type="button" aria-pressed="true">Desenhar</button>
+            <button id="eraseTool" class="tool-button" type="button" aria-pressed="false">Apagar</button>
+            <button id="clearDrawingButton" class="tool-button tool-button-muted" type="button">Limpar desenho</button>
+          </div>
+          <div id="pixelGrid" class="pixel-grid" role="grid" aria-label="Área de desenho"></div>
+
+          <!-- O ruído altera somente o desenho atual e pode ser conferido antes de salvar. -->
+          <div class="noise-control">
+            <label for="noiseAmount">
+              <span>Ruído</span>
+              <output id="noiseValue" for="noiseAmount">5%</output>
+            </label>
+            <input id="noiseAmount" type="range" min="1" max="50" value="5">
+            <button id="addNoiseButton" class="tool-button" type="button">Adicionar ruído</button>
+          </div>
+        </div>
+
+        <div class="entry-fields">
+          <label class="field">
+            <span>Nome da entrada</span>
+            <input id="entryName" type="text" maxlength="80" autocomplete="off">
+          </label>
+
+          <fieldset class="choice-group">
+            <legend>Uso</legend>
+            <div class="segmented" id="splitSelector">
+              <button type="button" data-split="train" class="active" aria-pressed="true">Treinamento</button>
+              <button type="button" data-split="test" aria-pressed="false">Teste</button>
+            </div>
+          </fieldset>
+
+          <fieldset class="choice-group">
+            <legend>Categoria</legend>
+            <div class="category-options" id="categorySelector">
+              <button type="button" data-label="-1" class="category-negative active" aria-pressed="true">
+                <span>−1</span>
+                <strong id="negativeChoiceName">Categoria A</strong>
+              </button>
+              <button type="button" data-label="1" class="category-positive" aria-pressed="false">
+                <span>+1</span>
+                <strong id="positiveChoiceName">Categoria B</strong>
+              </button>
+            </div>
+          </fieldset>
+
+          <button id="saveEntryButton" class="button button-primary button-full" type="button">Adicionar entrada</button>
+          <button id="cancelEditButton" class="button button-ghost button-full" type="button" hidden>Cancelar edição</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Miniaturas compactas das entradas que já pertencem ao dataset. -->
+    <section class="panel list-panel" aria-labelledby="entriesHeading">
+      <div class="section-heading section-heading-with-action">
+        <div>
+          <span>03</span>
+          <h2 id="entriesHeading">Entradas salvas</h2>
+        </div>
+        <span id="entryTotal" class="total-badge">0 entradas</span>
+      </div>
+      <div id="emptyState" class="empty-state">Nenhuma entrada salva.</div>
+      <div id="entryList" class="entry-list"></div>
+    </section>
+  </main>
+
+  <!-- Mensagem breve para confirmar as operações locais. -->
+  <div id="statusMessage" class="status-message" role="status" aria-live="polite" hidden></div>
+  <script src="editor.js"></script>
+</body>
+</html>
